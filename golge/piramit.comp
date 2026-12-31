@@ -1,0 +1,9 @@
+// En uzak + en yakın derinlik piramidi (ters derinlik: uzak = küçük): 0. basamak derinlik resminden (2x2), sonrakiler bir öncekinden. doku == 0 iken dolaylı iş sayısı da burada yazılır (kip 2)
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(buffer_reference, scalar, buffer_reference_align = 4) buffer RsB { vec2 d[]; };
+layout(buffer_reference, scalar, buffer_reference_align = 4) buffer RsBU { uint d[]; };
+layout(push_constant, scalar) uniform PC { RsB v; RsBU kom; RsBU isler; uint gir, cik, doku, kip; uvec2 go, co; uint n; } pc;
+void main() { uvec2 p = gl_GlobalInvocationID.xy;
+  if (pc.kip == 2u) { uint i = p.y * pc.co.x + p.x; if (i >= pc.n) return; uint g = (pc.kom.d[i * 5u] / 3u + 31u) / 32u; bool b = g > 65535u; pc.isler.d[i * 3u] = b ? 65535u : g; pc.isler.d[i * 3u + 1u] = b ? (g + 65534u) / 65535u : min(g, 1u); pc.isler.d[i * 3u + 2u] = 1u; return; }
+  if (any(greaterThanEqual(p, pc.co))) return; vec2 m = vec2(1., 0.); for (uint j = 0u; j < 2u; j++) for (uint i = 0u; i < 2u; i++) { uvec2 q = min(p * 2u + uvec2(i, j), pc.go - 1u); vec2 o = pc.kip == 0u ? texelFetch(rs_T2[pc.doku], ivec2(q), 0).rr : pc.v.d[pc.gir + q.y * pc.go.x + q.x]; m = vec2(min(m.x, o.x), max(m.y, o.y)); }
+  pc.v.d[pc.cik + p.y * pc.co.x + p.x] = m; }

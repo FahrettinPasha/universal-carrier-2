@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf8"><body style="margin:0;background:#000"><script type="importmap">{"imports":{"three":"/motor/node_modules/three/build/three.module.js","three/addons/":"/motor/node_modules/three/examples/jsm/"}}</script>
+<script>
+const hata = s => fetch('/hata', { method: 'POST', body: String(s).slice(0, 4000) });
+addEventListener('error', e => hata(e.message + '\n' + (e.error?.stack ?? ''))); addEventListener('unhandledrejection', e => hata(e.reason?.stack ?? e.reason));
+for (const k of ['error', 'warn']) { const g = console[k]; console[k] = (...a) => { g(...a); fetch('/log', { method: 'POST', body: '[' + k + '] ' + a.map(String).join(' ').slice(0, 1500) }); }; }
+</script>
+<script type="module">
+const q = new URLSearchParams(location.search);
+if (q.get('eski')) (await import('/rs/eski.js')).calis(q).catch(e => hata(e.stack)); else (await import('/rs/kayit.js')).calis(q).catch(e => hata(e.stack));
+</script>

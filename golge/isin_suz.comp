@@ -1,0 +1,9 @@
+// Kenar koruyan süzgeç (à-trous): aynı düzlemdeki, aynı yöne bakan komşular birbirinin gürültüsünü alır
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(push_constant, scalar) uniform RsIs { RsBakis v; RsIsik gir, cik; uvec2 E; int ad; float sert; } it;
+vec3 yer(ivec2 p, float w) { vec2 nd = (vec2(p) + .5) / vec2(it.E) * 2. - 1.; return vec3((nd + it.v.izd[2].xy) * w / vec2(it.v.izd[0][0], it.v.izd[1][1]), -w); }
+void main() {
+  ivec2 g = ivec2(gl_GlobalInvocationID.xy), E = ivec2(it.E); if (any(greaterThanEqual(g, E))) return; RsIsP p = it.gir.d[g.y * E.x + g.x]; if (p.z <= 0.) { it.cik.d[g.y * E.x + g.x] = p; return; }
+  vec3 n = rs_nAc(p.n), nv = n * mat3(it.v.dunya), P = yer(g, p.z); vec4 m = rs_isAc(p), t = vec4(0.); float tw = 0., px = 2. * p.z / (it.v.izd[1][1] * float(E.y)), tol = px * float(it.ad) * .5 + .004; const float K[3] = float[3](.375, .25, .0625);
+  for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { ivec2 c = g + ivec2(x, y) * it.ad; if (any(lessThan(c, ivec2(0))) || any(greaterThanEqual(c, E))) continue; RsIsP q = it.gir.d[c.y * E.x + c.x]; if (q.z <= 0.) continue; float dn = max(dot(n, rs_nAc(q.n)), 0.), dp = abs(dot(yer(c, q.z) - P, nv)); float w = K[abs(x)] * K[abs(y)] * pow(dn, it.sert) * exp(-dp / tol); t += rs_isAc(q) * w; tw += w; }
+  t /= max(tw, 1e-6); it.cik.d[g.y * E.x + g.x] = RsIsP(packHalf2x16(t.rg), packHalf2x16(t.ba), p.n, p.z); }

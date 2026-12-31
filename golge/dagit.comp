@@ -1,0 +1,10 @@
+// kip 0: sayılardan her çizim ve alt kare için liste yeri açar (sığmazsa elenmemiş listeye döner); kip 1: üçgenleri alt kare listelerine dağıtır
+layout(local_size_x = 32) in;
+layout(buffer_reference, scalar, buffer_reference_align = 4) buffer RsB { uint d[]; };
+layout(push_constant, scalar) uniform PC { RsB ix; RsB maske; RsB once; RsB komut; RsB say; RsB gr; uint kip, cz, n, i, bas, taban, sinir, nG; } pc;
+void main() {
+  if (pc.kip == 0u) { if (gl_GlobalInvocationID.x != 0u) return; uint t = 0u; for (uint k = 0u; k < pc.cz * pc.n; k++) t += pc.say.d[k]; bool tasti = t * 3u > pc.sinir; uint y = pc.taban; pc.say.d[pc.cz * pc.n] = tasti ? 1u : 0u; pc.say.d[pc.cz * pc.n + 1u] = t;
+    for (uint s = 0u; s < pc.n; s++) for (uint i = 0u; i < pc.cz; i++) { uint k = (s * pc.cz + i) * 5u, c = pc.say.d[i * pc.n + s]; pc.komut.d[k] = tasti ? pc.once.d[i * 5u] : c * 3u; pc.komut.d[k + 1u] = 1u; pc.komut.d[k + 2u] = tasti ? pc.once.d[i * 5u + 2u] : y; pc.komut.d[k + 3u] = 0u; pc.komut.d[k + 4u] = 0u; y += c * 3u; } return; }
+  if (pc.say.d[pc.cz * pc.n] != 0u) return;
+  uint t = (gl_WorkGroupID.y * 65535u + gl_WorkGroupID.x) * 32u + gl_LocalInvocationIndex; uint m = 0u; uvec3 v = uvec3(0u); if (t * 3u < pc.once.d[pc.i * 5u]) { m = pc.maske.d[pc.bas / 3u + t]; if (m != 0u) { uint y = pc.bas + t * 3u; v = uvec3(pc.ix.d[y], pc.ix.d[y + 1u], pc.ix.d[y + 2u]); } }
+  uint yz = pc.nG * 2u + (pc.bas / 96u + t / 32u) * pc.n; for (uint s = 0u; s < pc.n; s++) { uint b = subgroupOr((m >> s & 1u) << gl_LocalInvocationIndex); if ((m >> s & 1u) == 0u) continue; uint y = pc.komut.d[(s * pc.cz + pc.i) * 5u + 2u] + (pc.gr.d[yz + s] + bitCount(b & ((1u << gl_LocalInvocationIndex) - 1u))) * 3u; pc.ix.d[y] = v.x; pc.ix.d[y + 1u] = v.y; pc.ix.d[y + 2u] = v.z; } }

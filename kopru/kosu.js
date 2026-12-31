@@ -1,0 +1,3 @@
+// Koşu: eski kayıt (ayağı yerden kesilmeyen, kambur, 2,6 m/sn) yerine gerçek koşu kaydı (Microsoft Rocketbox, MIT). Kayıt motorun kendi okuyucusuna aynı adla verilir.
+import { KOSU } from './kosu_veri.js';
+export function kosuKur() { if (kosuKur.t || new URLSearchParams(location.search).get('beden') === '0') return; kosuKur.t = 1; const f0 = globalThis.fetch.bind(globalThis); globalThis.fetch = (u, ...a) => { const q = /\/motor\/varlik\/hareket\/(kosu2?)\.json$/.exec(String(u?.url ?? u)); return q ? Promise.resolve(new Response(JSON.stringify(KOSU[q[1]]), { headers: { 'content-type': 'application/json' } })) : f0(u, ...a); }; }

@@ -1,0 +1,12 @@
+// Sıra koruyan sıkıştırma: önce 32'lik öbekler sayılır, sonra yerleri açılır, en son üçgenler ilk sıralarıyla yazılır (aynı kare hep bit bit aynı çıkar)
+layout(local_size_x = 32) in;
+struct RsAralik { uint bas, n; };
+layout(buffer_reference, scalar, buffer_reference_align = 4) buffer RsB { uint d[]; };
+layout(buffer_reference, scalar, buffer_reference_align = 4) readonly buffer RsKume { RsAralik d[]; };
+layout(push_constant, scalar) uniform PC { RsB gr; RsB kom; RsB say; RsKume kume; RsU ix; RsB cik; uint kip, toplam, boy, nv, bas, nG, n, i; } pc;
+uint kaynak(uint k) { return uvec2(pc.ix) != uvec2(0) ? pc.ix.d[k] : k; }
+void main() { uint gb = pc.bas / 96u, id = gl_SubgroupInvocationID;
+  if (pc.kip == 0u) { /* 1. elemenin öbek sayıları -> yer */ uint ng = (pc.toplam + 31u) / 32u, r = 0u; for (uint k = 0u; k < ng; k += 32u) { bool v = k + id < ng; uint c = v ? bitCount(pc.gr.d[gb + k + id]) : 0u, y = subgroupExclusiveAdd(c); if (v) pc.gr.d[pc.nG + gb + k + id] = r + y; r += subgroupAdd(c); } if (subgroupElect()) pc.kom.d[pc.i * 5u] = r * 3u; return; }
+  if (pc.kip == 2u) { /* alt kare sayıları -> yer */ uint ng = (pc.kom.d[pc.i * 5u] / 3u + 31u) / 32u; for (uint s = 0u; s < pc.n; s++) { uint r = 0u; for (uint k = 0u; k < ng; k += 32u) { bool v = k + id < ng; uint a = pc.nG * 2u + (gb + k + id) * pc.n + s, c = v ? pc.gr.d[a] : 0u, y = subgroupExclusiveAdd(c); if (v) pc.gr.d[a] = r + y; r += subgroupAdd(c); } if (subgroupElect()) pc.say.d[pc.i * pc.n + s] = r; } return; }
+  /* kip 1: kalan üçgenler ilk sıralarıyla ortak listeye */ uint t = (gl_WorkGroupID.y * 65535u + gl_WorkGroupID.x) * 32u + gl_LocalInvocationIndex, g = gb + t / 32u; if (t >= pc.toplam) return; uint m = pc.gr.d[g], b = 1u << gl_LocalInvocationIndex; if ((m & b) == 0u) return;
+  uint par = t / pc.boy, ic = t % pc.boy, ek = pc.nv != 0u ? par * pc.nv : 0u, ilk = pc.kume.d[pc.nv != 0u ? 0u : par].bas + ic * 3u; uint c = pc.bas + (pc.gr.d[pc.nG + g] + bitCount(m & (b - 1u))) * 3u; for (uint k = 0u; k < 3u; k++) pc.cik.d[c + k] = ek + kaynak(ilk + k); }

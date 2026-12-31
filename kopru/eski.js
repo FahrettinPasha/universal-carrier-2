@@ -1,0 +1,14 @@
+// Kıyas için ESKİ motor: hiçbir dosyası değişmeden çalışır, kareleri aynı sunucuya yollar. gri=1: düz gri yüzey + güneş gölgesi (1. durak sınavı)
+import { THREE } from '/motor/src/ortak.js';
+export async function calis(q) {
+  if (q.get('gri')) { // malzemeler derlenmeden önce son satır gri yüzeyle değiştirilir; formül golge/gri.glsl ile aynı
+    const C = THREE.ShaderChunk; C.dithering_fragment += `\n{ float gg = 1.; vec3 gn = normalize(vNormal);\n#if NUM_SUN_LIGHTS > 0\n vec3 gis = sunLights[0].direction;\n#if defined(USE_SHADOWMAP) && NUM_SUN_LIGHT_SHADOWS > 0\n gg = receiveShadow ? getSunShadow(sunShadowMap[0], sunLightShadows[0], 0) : 1.;\n#endif\n gg *= max(0., dot(gn, gis));\n#endif\n gl_FragColor = vec4(${q.get('gri') === '2' ? 'vec3(.5)' : 'vec3(.18 + .72 * gg)'}, 1.); }\n`; }
+  const dn = q.get('dene'); if (dn) THREE.ShaderChunk.dithering_fragment += `\n gl_FragColor = vec4(${dn}, 1.);\n`; const ham = q.get('gri') || dn;
+  const { Motor } = await import('/motor/src/motor.js'); const [dosya, ad] = q.get('ad').split(':'), W = +q.get('w'), H = +q.get('h'), N = +q.get('n'), p = +q.get('p'); const md = await import(dosya.startsWith('rs/') ? `/${dosya}.js` : `/motor/cekimler/${dosya}.js`); const c = md.default ? (md.default[ad] ?? md.default) : md[ad];
+  const m = window.M = new Motor(W, H); const t0 = performance.now(); await m.kur(c); if (ham) { m.efekt.visible = false; m.son.gec = ((g, S) => (a, h, t) => g.call(S, a, h, t))(m.son.gec, m.son); }
+  await fetch('/hazir', { method: 'POST', body: JSON.stringify({ toplam: performance.now() - t0, sure: c.sure }) });
+  // gri sınavda son işlem yok: biriken ham alt kareler (S.G) ortalaması istenir
+  if (ham) { const S = m.son; S.birles = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: { ...S.birles.uniforms }, vertexShader: S.birles.vertexShader, fragmentShader: 'precision highp float; in vec2 vU; layout(location=0) out highp vec4 o; uniform sampler2D c; void main(){ o = vec4(texture(c, vU).rgb, 1.); }' }); S.bitir = () => { S.ton.fragmentShader = 'precision highp float; in vec2 vU; layout(location=0) out highp vec4 o; uniform sampler2D t; void main(){ vec4 a = texture(t, vU); o = vec4(clamp(a.rgb / max(a.a, 1e-4), 0., 1.), 1.); }'; S.ton.needsUpdate = true; S.gec(S.ton, S.C, true); S.bitir = () => S.gec(S.ton, S.C, true); }; }
+  const px = new Uint8Array(4), es = () => m.ren.readRenderTargetPixels(m.son.C, 0, 0, 1, 1, px); for (const f of q.get('kare').split(',').map(Number)) { m.kare(f, N, p); es(); const L = []; for (let i = 0; i < 3; i++) { const t = performance.now(); m.kare(f, N, p); es(); L.push(performance.now() - t); } L.sort((a, b) => a - b); const b = m.oku(); await fetch(`/eskikare?f=${f}&ms=${L[1].toFixed(1)}&uc=${m.ren.info.render.triangles}&cagri=${m.ren.info.render.calls}`, { method: 'POST', body: b }); }
+  await fetch('/bitti', { method: 'POST', body: '{}' });
+}
